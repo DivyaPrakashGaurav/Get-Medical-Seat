@@ -1,0 +1,163 @@
+<?php
+// Set session settings BEFORE any session_start (only if not active)
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_httponly', 1);
+    ini_set('session.use_only_cookies', 1);
+    ini_set('session.cookie_secure', 0);
+}
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once 'includes/config.php';
+require_once 'includes/db.php';
+
+// Error handling
+try {
+    $db = getDB();
+} catch (Exception $e) {
+    die("Database connection failed: " . $e->getMessage());
+}
+
+// Get course slug from URL with validation
+$request_uri = $_SERVER['REQUEST_URI'] ?? '';
+$path = parse_url($request_uri, PHP_URL_PATH) ?? '';
+$path_parts = explode('/', trim($path, '/'));
+
+// Always show courses listing page
+$page_title = 'Medical Courses';
+$meta_description = 'Explore medical courses including MBBS, BDS, BAMS, BHMS, BUMS, BPT and Nursing. Find detailed information about duration, eligibility, and career opportunities.';
+require_once 'includes/header.php';
+?>
+
+<!-- Page Header -->
+<section class="bg-gradient-to-r from-teal-600 to-teal-700 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4">Medical Courses</h1>
+        <p class="text-teal-100 text-lg max-w-2xl mx-auto">Explore various medical courses and find the right path for your healthcare career</p>
+    </div>
+</section>
+
+<!-- Courses Grid -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <?php 
+            // Fetch all courses
+            $courses = [];
+            $db = getDB();
+            $result = $db->query("SELECT * FROM courses ORDER BY name");
+            if ($result) {
+                while ($row = $result->fetch_assoc()) {
+                    $courses[] = $row;
+                }
+            }
+            ?>
+            <?php foreach ($courses as $course): ?>
+            <div class="course-card bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] hover:-translate-y-2 group">
+                <div class="bg-gradient-to-r from-teal-600 to-teal-500 p-6 group-hover:from-teal-700 group-hover:to-teal-600 transition-all duration-300">
+                    <div class="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                        <i data-lucide="graduation-cap" class="h-8 w-8 text-white"></i>
+                <a href="<?php echo BASE_URL; ?>" class="hover:text-white">Home</a>
+                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                <a href="<?php echo BASE_URL; ?>courses" class="hover:text-white">Courses</a>
+                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+                <span><?php echo $course['name'] ?? ''; ?></span>
+            </div>
+            <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4"><?php echo $course['name'] ?? ''; ?></h1>
+            <p class="text-teal-100 text-lg max-w-2xl"><?php echo isset($course['description']) ? substr($course['description'], 0, 150) : ''; ?>...</p>
+        </div>
+    </section>
+    
+    <!-- Course Details -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Main Content -->
+                <div class="lg:col-span-2">
+                    <div class="prose max-w-none">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">About <?php echo $course['name'] ?? ''; ?></h2>
+                        <p class="text-gray-600 mb-6 leading-relaxed"><?php echo nl2br(htmlspecialchars($course['description'] ?? '')); ?></p>
+                        
+                        <?php if (!empty($course['career_opportunities'])): ?>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">Career Opportunities</h2>
+                        <div class="bg-teal-50 rounded-xl p-6 mb-6">
+                            <ul class="space-y-2">
+                                <?php 
+                                $careers = explode(',', $course['career_opportunities']);
+                                foreach ($careers as $career): 
+                                    if (trim($career)):
+                                ?>
+                                <li class="flex items-start">
+                                    <i data-lucide="check-circle" class="h-5 w-5 text-teal-600 mr-2 mt-0.5"></i>
+                                    <span class="text-gray-700"><?php echo trim($career); ?></span>
+                                </li>
+                                <?php 
+                                    endif;
+                                endforeach; 
+                                ?>
+                            </ul>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <!-- CTA -->
+                    <div class="bg-gray-100 rounded-xl p-8 mt-8">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Interested in <?php echo $course['name'] ?? ''; ?>?</h3>
+                        <p class="text-gray-600 mb-4">Find the best colleges offering this course and get expert counseling.</p>
+                        <a href="<?php echo BASE_URL; ?>colleges?course=<?php echo $course['id'] ?? ''; ?>" class="inline-flex items-center bg-teal-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-teal-700 transition-all duration-300">
+                            View Colleges
+                            <i data-lucide="arrow-right" class="h-5 w-5 ml-2"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Sidebar -->
+                <div>
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-6 sticky top-24 hover:shadow-xl transition-shadow duration-300">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Course Information</h3>
+                        
+                        <?php if (!empty($course['duration'])): ?>
+                        <div class="flex items-start mb-4">
+                            <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-lucide="clock" class="h-5 w-5 text-teal-600"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-500">Duration</div>
+                                <div class="font-semibold text-gray-800"><?php echo $course['duration']; ?></div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                        
+                        <?php if (!empty($course['eligibility'])): ?>
+                        <div class="flex items-start mb-4">
+                            <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-lucide="award" class="h-5 w-5 text-teal-600"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-500">Eligibility</div>
+                                <div class="font-semibold text-gray-800"><?php echo $course['eligibility']; ?></div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                        
+                        <div class="border-t pt-4 mt-4">
+                            <h4 class="font-semibold text-gray-800 mb-3">Need Help?</h4>
+                            <button onclick="showPopup()" class="w-full bg-teal-600 text-white font-semibold py-3 rounded-lg hover:bg-teal-700 transition-all duration-300 hover:scale-[1.02] mb-3 shadow-md hover:shadow-lg">
+                                Enquire Now
+                            </button>
+                            <a href="https://wa.me/<?php echo WHATSAPP_NUMBER; ?>" target="_blank" class="w-full bg-green-500 text-white font-semibold py-3 rounded-lg hover:bg-green-600 transition-all duration-300 hover:scale-[1.02] flex items-center justify-center shadow-md hover:shadow-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 5.403h-.004c-1.586.001-3.146-.424-4.508-1.229l-.323-.193-3.35.88.895-3.266-.235-.373a9.318 9.318 0 01-1.419-5.014c.001-5.166 4.206-9.361 9.379-9.361 2.507 0 4.863.976 6.635 2.75a9.295 9.295 0 012.739 6.621c-.002 5.167-4.209 9.365-9.378 9.365"/>
+                                </svg>
+                                WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <?php require_once 'includes/footer.php'; ?>
